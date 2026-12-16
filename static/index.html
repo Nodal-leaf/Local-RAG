@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PDF Q&amp;A</title>
+    <style>
+        #composer {
+            margin-bottom: 150px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            height: 100vh;
+            color: #eee;
+            font-family: system-ui, sans-serif;
+            background: radial-gradient(circle at 50% 0%, #3a1f5c 0%, #140a24 60%, #0b0614 100%);
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            display: flex;
+            gap: 8px;
+            padding: 16px 24px;
+        }
+
+        main {
+            flex: 1;
+            min-height: 0;
+            width: 100%;
+            max-width: 760px;
+            margin: 0 auto;
+            padding: 0 16px 24px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .btn,
+        .pill,
+        .tab {
+            background: rgba(255, 255, 255, .07);
+            color: #e6e6e6;
+            border: 1px solid rgba(255, 255, 255, .15);
+            border-radius: 999px;
+            padding: 8px 16px;
+            cursor: pointer;
+            font: inherit;
+        }
+
+        .btn:hover,
+        .pill:hover,
+        .tab:hover,
+        .tab.active {
+            border-color: #b57bff;
+            color: #fff;
+        }
+
+        .danger:hover {
+            border-color: #ff6b8a;
+        }
+
+        #chat {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #intro {
+            text-align: center;
+            margin-top: 40px;
+        }
+
+        .orb {
+            width: 110px;
+            height: 110px;
+            margin: 0 auto 16px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 30%, #ffb3f5, #7a4dff 55%, #1a0b3d 100%);
+            box-shadow: 0 0 60px rgba(160, 90, 255, .6);
+        }
+
+        .heading {
+            font-size: 26px;
+            margin-bottom: 28px;
+        }
+
+        .pills {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        #messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .msg {
+            padding: 12px 16px;
+            border-radius: 16px;
+            max-width: 85%;
+            white-space: pre-wrap;
+            line-height: 1.5;
+        }
+
+        .msg.user {
+            align-self: flex-end;
+            background: rgba(181, 123, 255, .25);
+        }
+
+        .msg.assistant {
+            align-self: flex-start;
+            background: rgba(255, 255, 255, .06);
+        }
+
+        #composer {
+            border: 1px solid rgba(255, 255, 255, .12);
+            background: rgba(255, 255, 255, .06);
+            border-radius: 18px;
+            padding: 12px 16px;
+        }
+
+        #q {
+            width: 100%;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #eee;
+            font: inherit;
+            font-size: 16px;
+        }
+
+        .composer-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 10px;
+            color: #9a8fb0;
+            font-size: 14px;
+        }
+
+        #send {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: #b57bff;
+            color: #fff;
+            cursor: pointer;
+            font-size: 18px;
+        }
+
+        #files {
+            overflow-y: auto;
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .status {
+            color: #bfb3d6;
+            min-height: 22px;
+            margin-bottom: 12px;
+        }
+
+        .file-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            margin-bottom: 8px;
+            border: 1px solid rgba(255, 255, 255, .12);
+            border-radius: 14px;
+            background: rgba(255, 255, 255, .04);
+        }
+
+        .file-row span {
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .file-row input {
+            accent-color: #b57bff;
+            width: 18px;
+            height: 18px;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <button class="tab active" data-tab="chat">Chat</button>
+        <button class="tab" data-tab="files">Files</button>
+    </header>
+
+    <main>
+        <section id="chat">
+            <div id="intro">
+                <div class="orb"></div>
+                <div class="heading">Ready to ask about your PDFs?</div>
+                <div class="pills">
+                    <button class="pill" data-prompt="Summarize the key points of my PDFs.">Summarize</button>
+                    <button class="pill" data-prompt="List all dates and deadlines mentioned.">Find dates</button>
+                    <button class="pill" data-prompt="List the most important terms and their definitions.">Key
+                        terms</button>
+                </div>
+            </div>
+            <div id="messages"></div>
+            <form id="composer">
+                <input id="q" placeholder="Ask Anything..." autocomplete="off">
+                <div class="composer-bar">
+                    <span id="scope"></span>
+                    <button id="send" type="submit">↑</button>
+                </div>
+            </form>
+        </section>
+
+        <section id="files" class="hidden">
+            <div class="toolbar">
+                <label class="btn">Upload PDF<input id="upload" type="file" accept="application/pdf" hidden></label>
+                <button class="btn" id="toggle-all">Select all / none</button>
+            </div>
+            <div class="status" id="file-status"></div>
+            <div id="file-list"></div>
+        </section>
+    </main>
+
+    <script>
+        const $ = s => document.querySelector(s);
+        const messages = $('#messages');
+        const intro = $('#intro');
+        const q = $('#q');
+
+        const pdfs = [];
+        const selected = new Set();
+        let loaded = false;
+
+        document.querySelectorAll('.tab').forEach(btn => btn.onclick = () => {
+            document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b === btn));
+            $('#chat').classList.toggle('hidden', btn.dataset.tab !== 'chat');
+            $('#files').classList.toggle('hidden', btn.dataset.tab !== 'files');
+        });
+
+        function addMsg(role, text) {
+            intro.classList.add('hidden');
+            const el = document.createElement('div');
+            el.className = `msg ${role}`;
+            el.textContent = text;
+            messages.appendChild(el);
+            messages.scrollTop = messages.scrollHeight;
+            return el;
+        }
+
+        function updateScope() {
+            $('#scope').textContent = `Searching ${selected.size} of ${pdfs.length} PDFs`;
+        }
+
+        function renderFiles() {
+            const list = $('#file-list');
+            list.innerHTML = '';
+            for (const name of pdfs) {
+                const row = document.createElement('div');
+                row.className = 'file-row';
+
+                const box = document.createElement('input');
+                box.type = 'checkbox';
+                box.checked = selected.has(name);
+                box.onchange = () => {
+                    box.checked ? selected.add(name) : selected.delete(name);
+                    updateScope();
+                };
+
+                const label = document.createElement('span');
+                label.textContent = name;
+
+                const del = document.createElement('button');
+                del.className = 'btn danger';
+                del.textContent = 'Delete';
+                del.onclick = () => removePdf(name);
+
+                row.append(box, label, del);
+                list.appendChild(row);
+            }
+            updateScope();
+        }
+
+        async function loadPdfs() {
+            const names = await (await fetch('/api/pdfs')).json();
+            pdfs.length = 0;
+            pdfs.push(...names);
+            if (!loaded) {
+                pdfs.forEach(n => selected.add(n));
+                loaded = true;
+            }
+            selected.forEach(n => { if (!pdfs.includes(n)) selected.delete(n); });
+            renderFiles();
+        }
+
+        async function removePdf(name) {
+            await fetch(`/api/pdfs/${encodeURIComponent(name)}`, { method: 'DELETE' });
+            selected.delete(name);
+            await loadPdfs();
+        }
+
+        $('#upload').onchange = async e => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const status = $('#file-status');
+            status.textContent = `Ingesting ${file.name}... scanned PDFs take longer.`;
+
+            const form = new FormData();
+            form.append('file', file);
+            const r = await fetch('/api/pdfs', { method: 'POST', body: form });
+            const data = await r.json();
+
+            if (r.ok) {
+                selected.add(data.name);
+                status.textContent = `Ingested ${data.name}: ${data.chunks} chunks`;
+            } else {
+                status.textContent = `Error: ${data.detail}`;
+            }
+            e.target.value = '';
+            await loadPdfs();
+        };
+
+        $('#toggle-all').onclick = () => {
+            const allOn = selected.size === pdfs.length;
+            selected.clear();
+            if (!allOn) pdfs.forEach(n => selected.add(n));
+            renderFiles();
+        };
+
+        async function ask(question) {
+            question = question.trim();
+            if (!question) return;
+            if (!selected.size) {
+                addMsg('assistant', 'Select at least one PDF in the Files tab.');
+                return;
+            }
+            addMsg('user', question);
+            const reply = addMsg('assistant', 'Searching your PDFs...');
+            const r = await fetch('/api/ask', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ question, pdfs: [...selected] }),
+            });
+            const data = await r.json();
+            reply.textContent = r.ok ? data.answer : `Error: ${data.detail}`;
+        }
+
+        $('#composer').onsubmit = e => {
+            e.preventDefault();
+            const value = q.value;
+            q.value = '';
+            ask(value);
+        };
+
+        document.querySelectorAll('.pill').forEach(p => p.onclick = () => ask(p.dataset.prompt));
+
+        loadPdfs();
+    </script>
+</body>
+
+</html>

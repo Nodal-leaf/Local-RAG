@@ -6,11 +6,15 @@ readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
     "chromadb>=1.5.9",
+    "fastapi>=0.168.0",
     "ipykernel>=7.4.0",
     "ocrmypdf>=17.15.1",
     "ollama>=0.6.5",
     "pymupdf>=2.2",
+    "python-multipart>=0.0.34",
     "rank-bm25>=0.2.2",
     "sentence-transformers>=6.3.0",
+    "streamlit>=1.68.0",
     "typer>=0.29.3",
+    "uvicorn>=0.57.0",
 ]
