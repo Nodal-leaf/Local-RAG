@@ -32,7 +32,7 @@ Ask questions across your own PDFs, fully offline, with file and page citations.
 Start the web app:
 
 ```powershell
-uv run uvicorn server:app
+uv run uvicorn src.server:app
 ```
 
 Open [http://127.0.0.1:8000](http://127.0.0.1:8000) in your browser to upload PDFs, select documents, and ask questions.

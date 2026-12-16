@@ -2,7 +2,7 @@ from pathlib import Path
 
 import typer
 
-import rag
+from src import rag
 
 app = typer.Typer()
 
