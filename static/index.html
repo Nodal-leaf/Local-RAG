@@ -129,6 +129,38 @@
             background: rgba(255, 255, 255, .06);
         }
 
+        .retrieved {
+            align-self: flex-start;
+            width: min(85%, 620px);
+            color: #c9bddc;
+            font-size: 14px;
+        }
+
+        .retrieved summary {
+            cursor: pointer;
+            padding: 8px 0;
+            color: #d9c6ff;
+        }
+
+        .chunk {
+            margin: 8px 0;
+            padding: 12px;
+            border: 1px solid rgba(255, 255, 255, .12);
+            border-radius: 12px;
+            background: rgba(255, 255, 255, .04);
+        }
+
+        .chunk-source {
+            margin-bottom: 8px;
+            color: #b57bff;
+            font-weight: 600;
+        }
+
+        .chunk-text {
+            white-space: pre-wrap;
+            line-height: 1.5;
+        }
+
         #composer {
             border: 1px solid rgba(255, 255, 255, .12);
             background: rgba(255, 255, 255, .06);
@@ -273,6 +305,29 @@
             return el;
         }
 
+        function addRetrievedChunks(chunks) {
+            if (!chunks?.length) return;
+            const details = document.createElement('details');
+            details.className = 'retrieved';
+            const summary = document.createElement('summary');
+            summary.textContent = `Retrieved chunks (${chunks.length})`;
+            details.appendChild(summary);
+            chunks.forEach((chunk, index) => {
+                const card = document.createElement('article');
+                card.className = 'chunk';
+                const source = document.createElement('div');
+                source.className = 'chunk-source';
+                source.textContent = `${index + 1}. ${chunk.pdf} · page ${chunk.page}`;
+                const text = document.createElement('div');
+                text.className = 'chunk-text';
+                text.textContent = chunk.text;
+                card.append(source, text);
+                details.appendChild(card);
+            });
+            messages.appendChild(details);
+            messages.scrollTop = messages.scrollHeight;
+        }
+
         function updateScope() {
             $('#scope').textContent = `Searching ${selected.size} of ${pdfs.length} PDFs`;
         }
@@ -368,6 +423,7 @@
             });
             const data = await r.json();
             reply.textContent = r.ok ? data.answer : `Error: ${data.detail}`;
+            if (r.ok) addRetrievedChunks(data.chunks);
         }
 
         $('#composer').onsubmit = e => {

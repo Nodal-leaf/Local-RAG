@@ -94,12 +94,12 @@ def search(question: str, pdfs: list[str], top_k: int = 20, keep: int = 4) -> li
     return [lookup[i] for _, i in best]
 
 
-def answer(question: str, pdfs: list[str]) -> str:
+def answer(question: str, pdfs: list[str]) -> tuple[str, list[dict]]:
     if not pdfs:
-        return "Select at least one PDF."
+        return "Select at least one PDF.", []
     hits = search(question, pdfs)
     if not hits:
-        return "No text found in the selected PDFs."
+        return "No text found in the selected PDFs.", []
     context = "\n\n".join(f"[{m['pdf']} p.{m['page']}]\n{d}" for d, m in hits)
     prompt = (
         "Answer using only the context. Cite sources like [file p.N]. "
@@ -107,4 +107,6 @@ def answer(question: str, pdfs: list[str]) -> str:
         f"Context:\n{context}\n\nQuestion: {question}"
     )
     reply = ollama.chat(model=GEN_MODEL, messages=[{"role": "user", "content": prompt}])
-    return reply["message"]["content"]
+    chunks = [{"text": text, "pdf": metadata["pdf"], "page": metadata["page"]}
+              for text, metadata in hits]
+    return reply["message"]["content"], chunks

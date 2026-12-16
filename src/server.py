@@ -47,4 +47,5 @@ def remove(name: str):
 
 @app.post("/api/ask")
 def ask(body: Ask):
-    return {"answer": rag.answer(body.question, body.pdfs)}
+    answer, chunks = rag.answer(body.question, body.pdfs)
+    return {"answer": answer, "chunks": chunks}
