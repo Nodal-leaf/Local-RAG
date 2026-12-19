@@ -184,6 +184,13 @@
             padding: 2px 0 2px 16px
         }
 
+        .msg.assistant:has(p, ul, ol, pre) { white-space: normal }
+        .msg.assistant p, .msg.assistant ul, .msg.assistant ol { margin: 0 0 .65em }
+        .msg.assistant ul, .msg.assistant ol { padding-left: 1.5em }
+        .msg.assistant li > ul, .msg.assistant li > ol { margin: .25em 0 }
+        .msg.assistant a { color: var(--violet); overflow-wrap: anywhere }
+        .msg.assistant pre { overflow-x: auto; white-space: pre; padding: 10px; background: var(--glass) }
+
         .msg.busy {
             color: var(--muted);
             animation: pulse 1.4s ease-in-out infinite
@@ -442,6 +449,87 @@
             $('#files').classList.toggle('hidden', btn.dataset.tab !== 'files');
         });
 
+        function renderMarkdown(target, input) {
+            const decoder = document.createElement('textarea');
+            const source = String(input).replace(/&(?:#\d+|#x[\da-f]+|[a-z][a-z\d]+);/gi, entity => {
+                decoder.innerHTML = entity;
+                return decoder.value;
+            }).replace(/\\([\\*_[\]()#+.!>\-:])/g, '$1')
+              .replace(/[ \t]*\\[ \t]*(?=\r?\n)/g, '')
+              .replace(/\r/g, '');
+
+            function inline(parent, text) {
+                const pattern = /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|\*\*(.+?)\*\*|__(.+?)__|\*([^*\n]+)\*|`([^`\n]+)`/g;
+                let end = 0;
+                for (const match of text.matchAll(pattern)) {
+                    parent.append(document.createTextNode(text.slice(end, match.index)));
+                    let el;
+                    if (match[1]) {
+                        el = document.createElement('a');
+                        el.href = match[2];
+                        el.target = '_blank';
+                        el.rel = 'noopener noreferrer';
+                        el.textContent = match[1];
+                    } else if (match[3] || match[4]) {
+                        el = document.createElement('strong');
+                        inline(el, match[3] || match[4]);
+                    } else {
+                        el = document.createElement(match[5] ? 'em' : 'code');
+                        el.textContent = match[5] || match[6];
+                    }
+                    parent.append(el);
+                    end = match.index + match[0].length;
+                }
+                parent.append(document.createTextNode(text.slice(end)));
+            }
+
+            target.replaceChildren();
+            const lists = [];
+            let paragraph = null, code = null;
+            for (const line of source.split('\n')) {
+                if (/^\s*~~~|^\s*```/.test(line)) {
+                    if (code) code = null;
+                    else {
+                        const pre = document.createElement('pre');
+                        code = document.createElement('code');
+                        pre.append(code); target.append(pre);
+                    }
+                    paragraph = null; lists.length = 0;
+                    continue;
+                }
+                if (code) { code.append(document.createTextNode(line + '\n')); continue; }
+                if (!line.trim()) { paragraph = null; lists.length = 0; continue; }
+                const item = line.match(/^(\s*)([-*+]|\d+[.)])\s+(.+)$/);
+                if (item) {
+                    paragraph = null;
+                    const indent = item[1].replace(/\t/g, '    ').length;
+                    const tag = /^\d/.test(item[2]) ? 'ol' : 'ul';
+                    while (lists.length && lists.at(-1).indent > indent) lists.pop();
+                    if (lists.length && lists.at(-1).indent === indent && lists.at(-1).tag !== tag) lists.pop();
+                    if (!lists.length || lists.at(-1).indent < indent) {
+                        const list = document.createElement(tag);
+                        const parent = lists.length ? lists.at(-1).last : target;
+                        parent.append(list);
+                        lists.push({ indent, tag, list, last: null });
+                    }
+                    const li = document.createElement('li');
+                    inline(li, item[3]);
+                    lists.at(-1).list.append(li); lists.at(-1).last = li;
+                    continue;
+                }
+                lists.length = 0;
+                const heading = line.match(/^\s{0,3}(#{1,6})\s+(.+)$/);
+                if (heading) {
+                    const h = document.createElement('h' + heading[1].length);
+                    inline(h, heading[2]); target.append(h); paragraph = null;
+                } else {
+                    if (!paragraph) { paragraph = document.createElement('p'); target.append(paragraph); }
+                    else paragraph.append(document.createElement('br'));
+                    inline(paragraph, line.trim());
+                }
+            }
+        }
+
         function make(tag, className, text = '') {
             const el = document.createElement(tag);
             el.className = className;
@@ -575,7 +663,8 @@
                     body: JSON.stringify({ question, pdfs: [...selected] }),
                 });
                 const data = await r.json();
-                reply.textContent = r.ok ? data.answer : `Error: ${data.detail}`;
+                if (r.ok) renderMarkdown(reply, data.answer);
+                else reply.textContent = `Error: ${data.detail}`;
                 if (r.ok) addRetrievedChunks(data.chunks);
             } catch {
                 reply.textContent = 'Could not get an answer. Check the server and try again.';

@@ -5,7 +5,7 @@ from fastapi import FastAPI, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from src import rag
+import rag
 
 app = FastAPI()
 STATIC = Path(__file__).resolve().parent.parent / "static"
